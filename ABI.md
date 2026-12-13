@@ -175,3 +175,5 @@ Windows automatically selects LONG32 because Windows uses a 32-bit C `long` on b
 On non-Windows platforms esabi does not guess. Define `ESABI_ABI_PROFILE` explicitly before including the header.
 
 That policy is deliberate: the public Adobe documentation still expresses the ABI with native C `long`, while modern LP64 systems give `long` a different width. Until a modern host/platform pair is runtime-probed, silent auto-selection would turn uncertainty into an ABI claim.
+
+See docs/PUBLIC-SURFACE.md for the developer contract (purpose, usage rules, public API reference, build/test commands, and hard limits).

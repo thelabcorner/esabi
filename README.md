@@ -286,7 +286,7 @@ Typed `esabi_arg_get_*` helpers combine bounds checks with tag checks. Use them 
 
 ### Type tags and runtime statuses
 
-The documented ExternalObject type tags and runtime statuses are exposed under the `ESABI_` prefix. See [ABI.md](ABI.md) for the complete numeric contract.
+The documented ExternalObject type tags and runtime statuses are exposed under the `ESABI_` prefix. See ABI.md#public-surface-inventory for the complete source-witnessed public surface (every symbol, error code, limit, command, and CMake contract).
 
 ---
 
