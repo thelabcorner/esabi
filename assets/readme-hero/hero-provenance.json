@@ -1,0 +1,91 @@
+{
+  "repo": "esabi",
+  "title": "ESABI",
+  "subtitle": "A checked native boundary.",
+  "description": "Two matched interface plates align around a native ABI connector.",
+  "versions": {
+    "sieve": "15ce4ab6d9b5021e63f156a1c1683f36158a179f",
+    "phasor": "00c45d604b15c9178000f2b9d264e4b5a2deba2d"
+  },
+  "viewBox": [
+    0,
+    0,
+    1200,
+    400
+  ],
+  "duration": 8000,
+  "fps": 16,
+  "svgSha256": "40f4f289f47b42b9e5cab96636839f37040f6240c12d39fa46a98991b4d5b9d5",
+  "stillSha256": "f1e171fa3f378c5f1d19e51ad308417f590aef634695d10f2989d6701dcccd08",
+  "sieveReport": {
+    "strategy": "hybrid",
+    "objective": "playback",
+    "width": 216,
+    "height": 156,
+    "columns": 216,
+    "rows": 156,
+    "cells": 33696,
+    "intervals": 128,
+    "sampleCount": 4346784,
+    "durationMs": 8000,
+    "fps": 16,
+    "bytes": 1057568,
+    "staticCells": 22670,
+    "dynamicCells": 11026,
+    "changedCells": 35492,
+    "loopSeamCells": 0,
+    "cohorts": 1795,
+    "tracks": 241,
+    "paths": 242,
+    "geometryCopies": 36603,
+    "selectionScore": 2044704,
+    "candidateBytes": {
+      "cohorts": 819716,
+      "intervals": 885366,
+      "dyadic": 2145210,
+      "hybrid": 1057568
+    },
+    "candidateMetrics": {
+      "cohorts": {
+        "bytes": 819716,
+        "tracks": 1795,
+        "paths": 1796,
+        "geometryCopies": 11026,
+        "score": 8172036
+      },
+      "intervals": {
+        "bytes": 885366,
+        "tracks": 1116,
+        "paths": 1117,
+        "geometryCopies": 22853,
+        "score": 5456502,
+        "peakVisibleTracks": 386
+      },
+      "dyadic": {
+        "bytes": 2145210,
+        "tracks": 142,
+        "paths": 143,
+        "geometryCopies": 78008,
+        "score": 2726842,
+        "peakVisibleTracks": 7
+      },
+      "hybrid": {
+        "bytes": 1057568,
+        "tracks": 241,
+        "paths": 242,
+        "geometryCopies": 36603,
+        "score": 2044704,
+        "peakVisibleTracks": 56
+      }
+    },
+    "skippedCandidates": [
+      "frames"
+    ],
+    "skipReasons": {
+      "frames": "byte lower bound"
+    },
+    "frameError": "zero at sampled grid states",
+    "continuousError": "not certified"
+  },
+  "phasorReport": null
+}

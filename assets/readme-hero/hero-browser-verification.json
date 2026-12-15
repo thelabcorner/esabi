@@ -1,0 +1,34 @@
+{
+  "repo": "esabi",
+  "svgSha256": "40f4f289f47b42b9e5cab96636839f37040f6240c12d39fa46a98991b4d5b9d5",
+  "stillSha256": "f1e171fa3f378c5f1d19e51ad308417f590aef634695d10f2989d6701dcccd08",
+  "browser": "Chromium 159.0.8154.59",
+  "viewport": [
+    600,
+    200
+  ],
+  "checks": {
+    "visibleLabels": 2,
+    "titleAndSubtitleBounds": [
+      {
+        "x": 44,
+        "w": 255.627197265625,
+        "y": 134,
+        "h": 102
+      },
+      {
+        "x": 47,
+        "w": 235.24728393554688,
+        "y": 231,
+        "h": 22
+      }
+    ],
+    "sampledFrames": 4,
+    "distinctFrames": 4,
+    "pixelIdenticalLoopSeam": true,
+    "reducedMotion": true,
+    "standaloneImagePlayback": true,
+    "reducedMotionPictureSource": true,
+    "scriptless": true
+  }
+}

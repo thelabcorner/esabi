@@ -1,6 +1,11 @@
 <div align="center">
 
-# ESABI: Modern C/C++ declarations for Adobe ExtendScript ExternalObject
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme-hero/hero-still.svg">
+  <img src="assets/readme-hero/hero.svg" alt="ESABI. A checked native boundary. Two matched interface plates align around a native ABI connector." width="100%">
+</picture>
+
+Modern C/C++ declarations for Adobe ExtendScript ExternalObject
 
 ### Header-only ABI definitions, checked value helpers, and verified Windows export contracts
 
