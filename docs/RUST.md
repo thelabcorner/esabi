@@ -122,3 +122,10 @@ overflow. The independent C smoke program loads the actual Rust shared library,
 resolves every required export by its exact name, invokes the native function
 pointers and tests allocator pairing. See the Rust CI workflow for the planned
 platform/profile matrix. These tests do not replace a live Illustrator test.
+
+For an Adobe host probe, build or obtain the Windows LONG32 cdylib from the
+CI artifact, set `ESABI_RUST_DLL` to its absolute path, and execute
+[`tests/rust_host_smoke.jsx`](../tests/rust_host_smoke.jsx) in ExtendScript.
+It tests direct calls and repeated host-managed returned strings without
+modifying an Illustrator document. Live host certification remains separate
+from C loader conformance.

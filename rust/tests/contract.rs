@@ -242,7 +242,9 @@ fn foreign_input_may_leave_inactive_bytes_uninitialized() {
     // Neither the reserved word nor the unused part of the union is read.
     unsafe {
         base.cast::<Long>().write(-17);
-        base.add(VALUE_TYPE_OFFSET).cast::<Long>().write(TYPE_INTEGER);
+        base.add(VALUE_TYPE_OFFSET)
+            .cast::<Long>()
+            .write(TYPE_INTEGER);
         let args = Args::from_raw(input.as_ptr(), 1).unwrap();
         assert_eq!(args.get_i32(0), Some(-17));
         let mut copy = *args.get(0).unwrap();
