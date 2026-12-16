@@ -2,7 +2,7 @@
   "repo": "esabi",
   "title": "ESABI",
   "subtitle": "A checked native boundary.",
-  "description": "Two matched interface plates align around a native ABI connector.",
+  "description": "The caller-side typed slots align with the declared ExternalObject ABI and native export. A matched value layout is validated before an illustrative host result is accepted.",
   "versions": {
     "sieve": "15ce4ab6d9b5021e63f156a1c1683f36158a179f",
     "phasor": "00c45d604b15c9178000f2b9d264e4b5a2deba2d"
@@ -13,69 +13,69 @@
     1200,
     400
   ],
-  "duration": 8000,
+  "duration": 10000,
   "fps": 16,
-  "svgSha256": "40f4f289f47b42b9e5cab96636839f37040f6240c12d39fa46a98991b4d5b9d5",
-  "stillSha256": "f1e171fa3f378c5f1d19e51ad308417f590aef634695d10f2989d6701dcccd08",
+  "svgSha256": "dc00904b6dc2758c046343fb14c3de00dd51df22c36aecd53c7ee25c5bb0c350",
+  "stillSha256": "131a32b7b80cbc106a3c22e3982ddd2bad8cf0d81c9a99e74f9463119d219db5",
   "sieveReport": {
     "strategy": "hybrid",
     "objective": "playback",
-    "width": 216,
-    "height": 156,
-    "columns": 216,
-    "rows": 156,
-    "cells": 33696,
-    "intervals": 128,
-    "sampleCount": 4346784,
-    "durationMs": 8000,
+    "width": 320,
+    "height": 224,
+    "columns": 320,
+    "rows": 224,
+    "cells": 71680,
+    "intervals": 160,
+    "sampleCount": 11540480,
+    "durationMs": 10000,
     "fps": 16,
-    "bytes": 1057568,
-    "staticCells": 22670,
-    "dynamicCells": 11026,
-    "changedCells": 35492,
+    "bytes": 436245,
+    "staticCells": 65119,
+    "dynamicCells": 6561,
+    "changedCells": 14072,
     "loopSeamCells": 0,
-    "cohorts": 1795,
-    "tracks": 241,
-    "paths": 242,
-    "geometryCopies": 36603,
-    "selectionScore": 2044704,
+    "cohorts": 467,
+    "tracks": 212,
+    "paths": 213,
+    "geometryCopies": 13527,
+    "selectionScore": 1304597,
     "candidateBytes": {
-      "cohorts": 819716,
-      "intervals": 885366,
-      "dyadic": 2145210,
-      "hybrid": 1057568
+      "cohorts": 315660,
+      "intervals": 430068,
+      "dyadic": 1128348,
+      "hybrid": 436245
     },
     "candidateMetrics": {
       "cohorts": {
-        "bytes": 819716,
-        "tracks": 1795,
-        "paths": 1796,
-        "geometryCopies": 11026,
-        "score": 8172036
+        "bytes": 315660,
+        "tracks": 467,
+        "paths": 468,
+        "geometryCopies": 6561,
+        "score": 2228492
       },
       "intervals": {
-        "bytes": 885366,
-        "tracks": 1116,
-        "paths": 1117,
-        "geometryCopies": 22853,
-        "score": 5456502,
-        "peakVisibleTracks": 386
+        "bytes": 430068,
+        "tracks": 602,
+        "paths": 603,
+        "geometryCopies": 10123,
+        "score": 2895860,
+        "peakVisibleTracks": 197
       },
       "dyadic": {
-        "bytes": 2145210,
-        "tracks": 142,
-        "paths": 143,
-        "geometryCopies": 78008,
-        "score": 2726842,
-        "peakVisibleTracks": 7
+        "bytes": 1128348,
+        "tracks": 141,
+        "paths": 142,
+        "geometryCopies": 39437,
+        "score": 1705884,
+        "peakVisibleTracks": 6
       },
       "hybrid": {
-        "bytes": 1057568,
-        "tracks": 241,
-        "paths": 242,
-        "geometryCopies": 36603,
-        "score": 2044704,
-        "peakVisibleTracks": 56
+        "bytes": 436245,
+        "tracks": 212,
+        "paths": 213,
+        "geometryCopies": 13527,
+        "score": 1304597,
+        "peakVisibleTracks": 41
       }
     },
     "skippedCandidates": [
@@ -87,5 +87,243 @@
     "frameError": "zero at sampled grid states",
     "continuousError": "not certified"
   },
-  "phasorReport": null
+  "phasorReport": {
+    "status": "exact",
+    "guarantee": "structural-under-preconditions-not-browser-certified",
+    "effects": [
+      {
+        "target": "story-motion-1",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-1",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-1",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-2",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-2",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-2",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-3",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-3",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-3",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-4",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-4",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-4",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-5",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-5",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-5",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-6",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-6",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-6",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-7",
+        "property": "width",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-8",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      }
+    ],
+    "bytes": 5688
+  },
+  "design": {
+    "revision": 4,
+    "language": "NCM Illustrator-inspired semantic workflow",
+    "conceptualNotProtocolTrace": true,
+    "semanticDescription": "The caller-side typed slots align with the declared ExternalObject ABI and native export. A matched value layout is validated before an illustrative host result is accepted.",
+    "artboard": [
+      320,
+      224
+    ],
+    "visibleText": "title and subtitle only",
+    "timeline": {
+      "in": [
+        0.07,
+        0.21
+      ],
+      "out": [
+        0.49,
+        0.64
+      ],
+      "event": [
+        0.21,
+        0.49
+      ],
+      "result": [
+        0.49,
+        0.82
+      ],
+      "traces": [
+        {
+          "points": [
+            [
+              126,
+              51
+            ],
+            [
+              177,
+              51
+            ]
+          ],
+          "start": 0.5,
+          "end": 0.64
+        },
+        {
+          "points": [
+            [
+              126,
+              83
+            ],
+            [
+              177,
+              83
+            ]
+          ],
+          "start": 0.525,
+          "end": 0.665
+        },
+        {
+          "points": [
+            [
+              126,
+              115
+            ],
+            [
+              177,
+              115
+            ]
+          ],
+          "start": 0.55,
+          "end": 0.6900000000000001
+        },
+        {
+          "points": [
+            [
+              126,
+              147
+            ],
+            [
+              177,
+              147
+            ]
+          ],
+          "start": 0.575,
+          "end": 0.7150000000000001
+        }
+      ]
+    },
+    "proof": {
+      "invariant": "matching typed slots; declaration validation, not runtime interception"
+    },
+    "stillPhase": 0.525,
+    "cellPitch": 1
+  }
 }

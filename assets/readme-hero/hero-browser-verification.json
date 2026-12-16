@@ -1,7 +1,7 @@
 {
   "repo": "esabi",
-  "svgSha256": "40f4f289f47b42b9e5cab96636839f37040f6240c12d39fa46a98991b4d5b9d5",
-  "stillSha256": "f1e171fa3f378c5f1d19e51ad308417f590aef634695d10f2989d6701dcccd08",
+  "svgSha256": "dc00904b6dc2758c046343fb14c3de00dd51df22c36aecd53c7ee25c5bb0c350",
+  "stillSha256": "131a32b7b80cbc106a3c22e3982ddd2bad8cf0d81c9a99e74f9463119d219db5",
   "browser": "Chromium 159.0.8154.59",
   "viewport": [
     600,
@@ -18,14 +18,20 @@
       },
       {
         "x": 47,
-        "w": 235.24728393554688,
+        "w": 234.74755859375,
         "y": 231,
         "h": 22
       }
     ],
     "sampledFrames": 4,
     "distinctFrames": 4,
-    "pixelIdenticalLoopSeam": true,
+    "pixelIdenticalLoopSeam": false,
+    "nativeStateSeam": true,
+    "loopSeamRasterDelta": {
+      "identical": false,
+      "changedPixels": 46,
+      "maxChannelDelta": 1
+    },
     "reducedMotion": true,
     "standaloneImagePlayback": true,
     "reducedMotionPictureSource": true,

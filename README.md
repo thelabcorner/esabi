@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme-hero/hero-still.svg">
-  <img src="assets/readme-hero/hero.svg" alt="ESABI. A checked native boundary. Two matched interface plates align around a native ABI connector." width="100%">
+  <img src="assets/readme-hero/hero.svg" alt="ESABI. A checked native boundary. The caller-side typed slots align with the declared ExternalObject ABI and native export. A matched value layout is validated before an illustrative host result is accepted." width="100%">
 </picture>
 
 Modern C/C++ declarations for Adobe ExtendScript ExternalObject
