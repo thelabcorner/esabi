@@ -310,7 +310,15 @@ fn exact_numeric_conversion_boundaries() {
         assert_eq!(v.get_exact_u32(), Some(n as u32));
         assert_eq!(v.get_u32(), None);
     }
-    for n in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0, -0.5, 0.5, 4294967296.0] {
+    for n in [
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        -1.0,
+        -0.5,
+        0.5,
+        4294967296.0,
+    ] {
         v.set_double(n);
         assert_eq!(v.get_exact_u32(), None, "{n}");
     }
