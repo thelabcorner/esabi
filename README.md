@@ -5,7 +5,7 @@
   <img src="assets/readme-hero/hero.svg" alt="ESABI. A checked native boundary. The caller-side typed slots align with the declared ExternalObject ABI and native export. A matched value layout is validated before an illustrative host result is accepted." width="100%">
 </picture>
 
-Modern C/C++ and Rust declarations for Adobe ExtendScript ExternalObject
+Modern C/C++, Rust and TypeScript declarations for Adobe ExtendScript ExternalObject
 
 ### Header-only ABI definitions, checked value helpers, and verified Windows export contracts
 
@@ -452,3 +452,7 @@ The interoperability contract is grounded in Adobe's public ExtendScript documen
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## TypeScript: one ABI across languages and runtimes
+
+The TypeScript binary codec and Bun, Deno and Node native clients share the C and Rust binary ABI. See [TypeScript integration](docs/TYPESCRIPT.md) for the architecture, typed contracts, FFI adapters, ownership rules and ExtendScript declarations.

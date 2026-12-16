@@ -11,3 +11,9 @@ install/
 target/
 Cargo.lock
 /rust-ffi-smoke
+
+node_modules/
+dist/
+*.tgz
+*.so
+*.dylib

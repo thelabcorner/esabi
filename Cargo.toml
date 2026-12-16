@@ -30,3 +30,7 @@ crate-type = ["cdylib"]
 [[test]]
 name = "contract"
 path = "rust/tests/contract.rs"
+
+[[example]]
+name = "abi_byte_vectors"
+path = "rust/examples/abi_byte_vectors.rs"

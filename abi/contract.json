@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "abiRevision": 1,
+  "payloadSize": 8,
+  "alignment": 8,
+  "profiles": {
+    "LONG32": {
+      "id": 1,
+      "wordBytes": 4,
+      "valueSize": 16,
+      "typeOffset": 8,
+      "reservedOffset": 12,
+      "pointerBytes": [
+        4,
+        8
+      ]
+    },
+    "LONG64": {
+      "id": 2,
+      "wordBytes": 8,
+      "valueSize": 24,
+      "typeOffset": 8,
+      "reservedOffset": 16,
+      "pointerBytes": [
+        8
+      ]
+    }
+  },
+  "constants": {
+    "TYPE_UNDEFINED": 0,
+    "TYPE_BOOL": 2,
+    "TYPE_DOUBLE": 3,
+    "TYPE_STRING": 4,
+    "TYPE_LIVE_OBJECT": 6,
+    "TYPE_LIVE_OBJECT_RELEASE": 7,
+    "TYPE_INTEGER": 123,
+    "TYPE_UINTEGER": 124,
+    "TYPE_SCRIPT": 125,
+    "OK": 0,
+    "ERR_NO_ASSIGNMENT_TARGET": 3,
+    "ERR_UNTERMINATED_STRING": 4,
+    "ERR_BAD_DIGIT": 6,
+    "ERR_SYNTAX": 8,
+    "ERR_BAD_ARGUMENTS": 20,
+    "ERR_OUT_OF_MEMORY": -28,
+    "ERR_UNCAUGHT_EXCEPTION": -29,
+    "ERR_BAD_URI": 31,
+    "ERR_BAD_ACTION": 32,
+    "ERR_INTERNAL": -33,
+    "ERR_NOT_IMPLEMENTED": -36,
+    "ERR_RANGE": 41,
+    "ERR_EVAL": 43,
+    "ERR_CONVERSION": 44,
+    "ERR_INVALID_OBJECT": 45,
+    "ERR_TYPE_MISMATCH": 47,
+    "ERR_NO_FILE": 48,
+    "ERR_FILE_EXISTS": 49,
+    "ERR_NOT_OPEN": 50,
+    "ERR_EOF": 51,
+    "ERR_IO": 52,
+    "ERR_PERMISSION": 53,
+    "ERR_CANNOT_RESOLVE": 57,
+    "ERR_IO_TIMEOUT": 58,
+    "ERR_NO_RESPONSE": 59
+  },
+  "strings": {
+    "SIG_ANY": "a",
+    "SIG_BOOL": "b",
+    "SIG_I32": "d",
+    "SIG_U32": "u",
+    "SIG_DOUBLE": "f",
+    "SIG_STRING": "s",
+    "SIGNATURE_SEPARATOR": ",",
+    "ENTRY_INITIALIZE": "ESInitialize",
+    "ENTRY_VERSION": "ESGetVersion",
+    "ENTRY_FREE": "ESFreeMem",
+    "ENTRY_TERMINATE": "ESTerminate"
+  }
+}
