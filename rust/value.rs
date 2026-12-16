@@ -1,5 +1,6 @@
 use crate::*;
 use core::ffi::c_char;
+use core::mem::MaybeUninit;
 
 impl Value {
     /// Empty, deterministically cleared value.
@@ -8,7 +9,7 @@ impl Value {
         Self {
             payload: Payload { raw_bits: 0 },
             tag: TYPE_UNDEFINED,
-            reserved: 0,
+            reserved: MaybeUninit::new(0),
         }
     }
 
@@ -23,7 +24,7 @@ impl Value {
         Self {
             payload,
             tag,
-            reserved,
+            reserved: MaybeUninit::new(reserved),
         }
     }
 
@@ -32,9 +33,11 @@ impl Value {
     pub const fn tag(&self) -> TypeTag {
         self.tag
     }
-    /// Host reserved word. New values always set this to zero.
+    /// Raw host reserved word. Rust-created values initialize it to zero;
+    /// a foreign caller may leave it uninitialized. Do not assume initialization
+    /// without evidence from the producer.
     #[inline]
-    pub const fn reserved(&self) -> Long {
+    pub const fn reserved(&self) -> MaybeUninit<Long> {
         self.reserved
     }
     /// Test the exact tag.

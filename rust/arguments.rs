@@ -18,7 +18,8 @@ impl<'a> Args<'a> {
     /// # Safety
     /// For positive, representable argc and a non-null aligned pointer, argv
     /// must reference that many valid Values in one live allocation, with
-    /// initialized tag/reserved fields and active members, and be readable and
+    /// initialized tags and active members (the reserved word may be uninitialized),
+    /// and be readable and
     /// immutable for 'a. The allocation may not wrap the address space.
     /// No generic FFI library can verify these allocation/lifetime conditions.
     #[inline]

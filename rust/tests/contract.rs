@@ -97,7 +97,7 @@ fn scalar_transitions_and_clear() {
         v.set_i32(n);
         assert_eq!(v.get_i32(), Some(n));
         assert_eq!(v.get_bool(), None);
-        assert_eq!(v.reserved(), 0);
+        assert_eq!(unsafe { v.reserved().assume_init() }, 0);
         if ABI_LONG_BITS == 32 {
             let bytes = unsafe { v.payload().raw_bits }.to_ne_bytes();
             assert_eq!(&bytes[..4], &n.to_ne_bytes());
@@ -154,7 +154,7 @@ fn pointers_are_opaque_and_tagged() {
     assert!(!type_is_known(unknown.tag()));
     assert_eq!(unknown.get_i32(), None);
     assert_eq!(unknown.get_live_object(), None);
-    assert_eq!(unknown.reserved(), 12);
+    assert_eq!(unsafe { unknown.reserved().assume_init() }, 12);
 }
 
 #[cfg(feature = "long64")]
@@ -232,4 +232,22 @@ fn signature_and_errors() {
     assert!(error_is_ok(OK));
     assert!(error_is_fatal(ERR_OUT_OF_MEMORY));
     assert!(!error_is_fatal(ERR_BAD_ARGUMENTS));
+}
+
+#[test]
+fn foreign_input_may_leave_inactive_bytes_uninitialized() {
+    let mut input = MaybeUninit::<Value>::uninit();
+    let base = input.as_mut_ptr().cast::<u8>();
+    // Model a C producer writing only the active integer member and tag.
+    // Neither the reserved word nor the unused part of the union is read.
+    unsafe {
+        base.cast::<Long>().write(-17);
+        base.add(VALUE_TYPE_OFFSET).cast::<Long>().write(TYPE_INTEGER);
+        let args = Args::from_raw(input.as_ptr(), 1).unwrap();
+        assert_eq!(args.get_i32(0), Some(-17));
+        let mut copy = *args.get(0).unwrap();
+        copy.set_i32(42);
+        assert_eq!(copy.get_i32(), Some(42));
+        assert_eq!(copy.reserved().assume_init(), 0);
+    }
 }

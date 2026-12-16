@@ -76,8 +76,9 @@ an original CString::into_raw pointer whose length has not changed.
   and never dereference raw pointers. A tagged null pointer is Some(null).
 - `Args::from_raw` rejects negative counts, null nonempty arrays, misalignment,
   and lengths exceeding Rust's slice size bound. It cannot prove that foreign
-  memory is readable, initialized, in one live allocation or free of concurrent
+  memory is readable, its tag and active payload initialized, in one live allocation or free of concurrent
   writes. The caller must establish those facts. Zero arguments may use null.
+  Reserved storage is represented by MaybeUninit so inbound hosts need not initialize it.
 - `write_result` writes without reading uninitialized output storage. Its
   caller must establish writability and absence of overlapping live Rust
   references. Finish borrowing arguments before writing an aliased output.

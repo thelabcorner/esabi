@@ -1,6 +1,6 @@
 //! Binary declarations. Numeric tags are deliberately not Rust enums.
 use core::ffi::{c_char, c_void};
-use core::mem::{align_of, offset_of, size_of};
+use core::mem::{MaybeUninit, align_of, offset_of, size_of};
 
 #[cfg(all(feature = "long32", feature = "long64"))]
 compile_error!("esabi: long32 and long64 are mutually exclusive");
@@ -38,7 +38,7 @@ pub type LiveObject = *mut LiveObjectOpaque;
 /// Version of the shared binary ABI (not the Cargo package version).
 pub const ABI_REVISION: u32 = 1;
 /// ABI storage width in bits.
-pub const ABI_LONG_BITS: usize = size_of::<Long>() * 8;
+pub const ABI_LONG_BITS: usize = Long::BITS as usize;
 /// Current profile name.
 pub const ABI_PROFILE_NAME: &str = if ABI_LONG_BITS == 32 {
     "LONG32"
@@ -154,7 +154,8 @@ pub union Payload {
 pub struct Value {
     pub(crate) payload: Payload,
     pub(crate) tag: TypeTag,
-    pub(crate) reserved: Long,
+    // Foreign callers may leave this opaque word uninitialized.
+    pub(crate) reserved: MaybeUninit<Long>,
 }
 
 /// Direct method signature. The caller must uphold the method's FFI contract.
