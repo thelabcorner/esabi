@@ -183,6 +183,7 @@ fn argument_bounds_and_raw_output() {
     let values = [v];
     let args = unsafe { Args::from_raw(values.as_ptr(), 1) }.unwrap();
     assert_eq!(args.get_i32(0), Some(7));
+    assert_eq!(args.as_slice().unwrap().len(), 1);
     assert!(args.get(-1).is_none());
     assert!(args.get(1).is_none());
     assert!(args.get_string(0).is_none());
@@ -247,9 +248,35 @@ fn foreign_input_may_leave_inactive_bytes_uninitialized() {
             .write(TYPE_INTEGER);
         let args = Args::from_raw(input.as_ptr(), 1).unwrap();
         assert_eq!(args.get_i32(0), Some(-17));
-        let mut copy = *args.get(0).unwrap();
+        let mut copy = args.get(0).unwrap();
         copy.set_i32(42);
         assert_eq!(copy.get_i32(), Some(42));
         assert_eq!(copy.reserved().assume_init(), 0);
+    }
+}
+
+#[cfg(all(windows, target_arch = "x86"))]
+#[test]
+fn legacy_x86_four_byte_aligned_slots() {
+    #[repr(align(8))]
+    struct Storage([MaybeUninit<u8>; 4 + 3 * VALUE_SIZE]);
+    let mut storage = Storage([MaybeUninit::uninit(); 4 + 3 * VALUE_SIZE]);
+    let mut input = Value::undefined();
+    input.set_i32(-42);
+    let mut second = Value::undefined();
+    second.set_double(1.25);
+    unsafe {
+        let p = storage.0.as_mut_ptr().add(4).cast::<Value>();
+        assert!(!p.is_aligned());
+        assert!(is_value_pointer_compatible(p));
+        p.write_unaligned(input);
+        p.add(1).write_unaligned(second);
+        let args = Args::from_raw(p, 2).unwrap();
+        assert!(args.as_slice().is_none());
+        assert_eq!(args.get_i32(0), Some(-42));
+        assert_eq!(args.get_double(1), Some(1.25));
+        assert!(args.get(2).is_none());
+        assert_eq!(write_result(p.add(2), input), OK);
+        assert_eq!(p.add(2).read_unaligned().get_i32(), Some(-42));
     }
 }

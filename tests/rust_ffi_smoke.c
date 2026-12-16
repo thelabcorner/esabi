@@ -60,6 +60,25 @@ int main(int argc, char **argv) {
 #if ESABI_ABI_PROFILE == ESABI_ABI_PROFILE_LONG32
     CHECK(out.payload.raw_bits == (uint64_t)(uint32_t)-42);
 #endif
+#if defined(_WIN32) && defined(_M_IX86)
+    {
+        /* MSVC x86 can place naturally 8-aligned records at a 4-aligned
+         * stack address. Force that boundary deterministically. Use memcpy
+         * for the C-side accesses rather than misaligned C lvalues. */
+        __declspec(align(8)) static unsigned char storage[4 + 2 * sizeof(esabi_value)];
+        esabi_value *legacy_in = (esabi_value *)(void *)(storage + 4);
+        esabi_value *legacy_out = (esabi_value *)(void *)(storage + 4 + sizeof(esabi_value));
+        CHECK(((uintptr_t)legacy_in & 7u) == 4u);
+        CHECK(((uintptr_t)legacy_out & 7u) == 4u);
+        memcpy(legacy_in, &in, sizeof(in));
+        CHECK(add(legacy_in, 1, legacy_out) == ESABI_OK);
+        memcpy(&out, legacy_out, sizeof(out));
+        CHECK(esabi_value_get_i32(&out, &n) && n == -42);
+        CHECK(ping(NULL, 0, legacy_out) == ESABI_OK);
+        memcpy(&out, legacy_out, sizeof(out));
+        CHECK(esabi_value_get_i32(&out, &n) && n == 42);
+    }
+#endif
     CHECK(add(NULL, 1, &out) == ESABI_ERR_BAD_ARGUMENTS);
     CHECK(add(&in, -1, &out) == ESABI_ERR_BAD_ARGUMENTS);
     CHECK(add(&in, 0, &out) == ESABI_ERR_BAD_ARGUMENTS);

@@ -79,6 +79,11 @@ an original CString::into_raw pointer whose length has not changed.
   memory is readable, its tag and active payload initialized, in one live allocation or free of concurrent
   writes. The caller must establish those facts. Zero arguments may use null.
   Reserved storage is represented by MaybeUninit so inbound hosts need not initialize it.
+  Windows x86 permits four-byte-aligned legacy C stack storage without forming
+  misaligned Rust references; all other targets require eight-byte alignment.
+  `Args::get` returns a copied value, and `Args::as_slice` returns `None` for
+  those legacy x86 slots. `write_result` likewise uses an unaligned store on x86.
+  The nominal C record layout and eight-byte alignment are unchanged.
 - `write_result` writes without reading uninitialized output storage. Its
   caller must establish writability and absence of overlapping live Rust
   references. Finish borrowing arguments before writing an aliased output.

@@ -50,7 +50,7 @@ direct_function!(ping(_argv, argc, retval) {
     unsafe { write_result(retval, value) }
 });
 
-// Round-trip scalars and opaque pointers for native ABI tests. This method
+// Round-trip scalars for native ABI tests. This method
 // deliberately does not echo borrowed string/script pointers to the host.
 direct_function!(echo(argv, argc, retval) {
     let args = match unsafe { Args::from_raw(argv, argc) } {
@@ -77,7 +77,7 @@ direct_function!(echo(argv, argc, retval) {
 });
 
 direct_function!(greeting(_argv, argc, retval) {
-    if argc != 0 || retval.is_null() || !retval.is_aligned() {
+    if argc != 0 || !is_value_pointer_compatible(retval) {
         return ERR_BAD_ARGUMENTS;
     }
     let mut value = Value::undefined();
