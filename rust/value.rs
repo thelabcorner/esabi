@@ -174,6 +174,57 @@ impl Value {
         }
     }
 
+    /// Read an integer-valued number without truncation or implicit string/boolean conversion.
+    /// Unlike get_i32, this accepts all three numeric tags when the value is
+    /// exactly representable as a signed 32-bit integer.
+    #[inline]
+    pub fn get_exact_i32(&self) -> Option<i32> {
+        match self.tag() {
+            TYPE_INTEGER => self.get_i32(),
+            TYPE_UINTEGER => i32::try_from(self.get_u32()?).ok(),
+            TYPE_DOUBLE => {
+                let n = self.get_double()?;
+                if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&n) {
+                    return None;
+                }
+                let integer = n as i32;
+                (f64::from(integer) == n).then_some(integer)
+            }
+            _ => None,
+        }
+    }
+
+    /// Read an exactly representable unsigned 32-bit numeric value.
+    /// Rejects fractions, negative numbers, NaN, infinity and nonnumeric tags.
+    #[inline]
+    pub fn get_exact_u32(&self) -> Option<u32> {
+        match self.tag() {
+            TYPE_INTEGER => u32::try_from(self.get_i32()?).ok(),
+            TYPE_UINTEGER => self.get_u32(),
+            TYPE_DOUBLE => {
+                let n = self.get_double()?;
+                if !(0.0..=f64::from(u32::MAX)).contains(&n) {
+                    return None;
+                }
+                let integer = n as u32;
+                (f64::from(integer) == n).then_some(integer)
+            }
+            _ => None,
+        }
+    }
+
+    /// Read a number from any numeric tag, retaining all 32-bit integer values exactly.
+    /// Invalid wider integer payloads and nonnumeric tags are rejected.
+    #[inline]
+    pub fn get_number(&self) -> Option<f64> {
+        match self.tag() {
+            TYPE_INTEGER => self.get_i32().map(f64::from),
+            TYPE_UINTEGER => self.get_u32().map(f64::from),
+            TYPE_DOUBLE => self.get_double(),
+            _ => None,
+        }
+    }
+
     /// Read a binary64 payload.
     #[inline]
     pub fn get_double(&self) -> Option<f64> {

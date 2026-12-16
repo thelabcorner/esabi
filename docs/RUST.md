@@ -40,7 +40,7 @@ direct_function!(add_one(argv, argc, retval) {
         Ok(args) if args.len() == 1 => args,
         _ => return ERR_BAD_ARGUMENTS,
     };
-    let Some(n) = args.get_i32(0) else { return ERR_BAD_ARGUMENTS; };
+    let Some(n) = args.get_exact_i32(0) else { return ERR_BAD_ARGUMENTS; };
     let Some(n) = n.checked_add(1) else { return ERR_RANGE; };
     let mut result = Value::undefined();
     result.set_i32(n);
@@ -58,11 +58,10 @@ assert_eq!(metadata.to_bytes(), b"add_one_d,ping_");
 ```
 
 The macro emits static immutable CStr metadata. Do not cast it to a mutable
-host buffer if the host can write to it. The example uses writable static
-storage; the host must respect the initialization buffer's lifetime and
-synchronization contract. Returned strings and scripts must use the same
-allocator/deallocator pair; never free a borrowed input or initialization
-buffer as if it were a Rust-owned CString. CString::from_raw must only receive
+host buffer if the host can write to it. The example duplicates it into an owned CString and transfers that allocation
+through ESInitialize, using ESFreeMem for the matching deallocator. Returned
+strings and scripts follow the same allocator/deallocator contract. Never free
+a borrowed input or static buffer as if it were a Rust-owned CString. CString::from_raw must only receive
 an original CString::into_raw pointer whose length has not changed.
 
 ## API and safety boundary
@@ -74,6 +73,10 @@ an original CString::into_raw pointer whose length has not changed.
   bits, and distinguish string/script and both LiveObject tags. Checked
   getters return Option, reject mismatches and LONG64 integer overflow,
   and never dereference raw pointers. A tagged null pointer is Some(null).
+  Strict integer getters do not coerce. Opt-in `get_exact_i32`, `get_exact_u32`
+  and `get_number` accept numeric tags without silent truncation, overflow or
+  nonnumeric conversion. This handles hosts that pass JavaScript numbers as
+  DOUBLE despite integer signature metadata.
 - `Args::from_raw` rejects negative counts, null nonempty arrays, misalignment,
   and lengths exceeding Rust's slice size bound. It cannot prove that foreign
   memory is readable, its tag and active payload initialized, in one live allocation or free of concurrent

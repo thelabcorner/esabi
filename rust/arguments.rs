@@ -57,6 +57,9 @@ impl<'a> Args<'a> {
         if !is_value_pointer_compatible(argv) || len > isize::MAX as usize / size_of::<Value>() {
             return Err(ERR_BAD_ARGUMENTS);
         }
+        if argv.addr().checked_add(len * size_of::<Value>()).is_none() {
+            return Err(ERR_BAD_ARGUMENTS);
+        }
         Ok(Self {
             pointer: argv,
             len,
@@ -123,6 +126,24 @@ impl<'a> Args<'a> {
     #[inline]
     pub fn get_u32(self, index: Long) -> Option<u32> {
         self.get(index)?.get_u32()
+    }
+
+    /// Exact signed integer across the three numeric tags.
+    #[inline]
+    pub fn get_exact_i32(self, index: Long) -> Option<i32> {
+        self.get(index)?.get_exact_i32()
+    }
+
+    /// Exact unsigned integer across the three numeric tags.
+    #[inline]
+    pub fn get_exact_u32(self, index: Long) -> Option<u32> {
+        self.get(index)?.get_exact_u32()
+    }
+
+    /// Binary64 or exactly representable semantic integer.
+    #[inline]
+    pub fn get_number(self, index: Long) -> Option<f64> {
+        self.get(index)?.get_number()
     }
 
     /// Checked binary64 argument.

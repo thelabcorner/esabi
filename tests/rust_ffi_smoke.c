@@ -29,7 +29,8 @@ int main(int argc, char **argv) {
     version_fn version;
     free_fn release;
     terminate_fn terminate;
-    esabi_function add, ping, echo, greeting;
+    esabi_function add, ping, echo, greeting, balance, script, copy, strict;
+    char *metadata;
     esabi_value in, out;
     esabi_i32 n;
     esabi_u32 u;
@@ -47,7 +48,16 @@ int main(int argc, char **argv) {
     echo = (esabi_function)SYMBOL(lib, "echo");
     greeting = (esabi_function)SYMBOL(lib, "greeting");
     CHECK(init && version && release && terminate && add && ping && echo && greeting);
-    CHECK(strcmp(init(NULL, 0), "add_one_d,ping_,echo_a,greeting_") == 0);
+    metadata = init(NULL, 0);
+    CHECK(metadata && strcmp(metadata, "add_one_d,ping_,echo_a,greeting_,tagAny_a,tagSigned_d,tag_signed_d,tagUnsigned_u,tagDouble_f,tagString_s,tagBool_b,addStrict_d,copyString_s,returnScript_,allocationBalance_") == 0);
+    release(metadata);
+    balance = (esabi_function)SYMBOL(lib, "allocationBalance");
+    script = (esabi_function)SYMBOL(lib, "returnScript");
+    copy = (esabi_function)SYMBOL(lib, "copyString");
+    strict = (esabi_function)SYMBOL(lib, "addStrict");
+    CHECK(balance && script && copy && strict);
+    CHECK(balance(NULL, 0, &out) == ESABI_OK);
+    CHECK(esabi_value_get_u32(&out, &u) && u == 0);
     CHECK(version() == 1);
     memset(&out, 0xff, sizeof(out));
     CHECK(ping(NULL, 0, &out) == ESABI_OK);
@@ -82,6 +92,12 @@ int main(int argc, char **argv) {
     CHECK(add(NULL, 1, &out) == ESABI_ERR_BAD_ARGUMENTS);
     CHECK(add(&in, -1, &out) == ESABI_ERR_BAD_ARGUMENTS);
     CHECK(add(&in, 0, &out) == ESABI_ERR_BAD_ARGUMENTS);
+    esabi_value_set_double(&in, 41.0);
+    CHECK(add(&in, 1, &out) == ESABI_OK);
+    CHECK(esabi_value_get_i32(&out, &n) && n == 42);
+    CHECK(strict(&in, 1, &out) == ESABI_ERR_BAD_ARGUMENTS);
+    esabi_value_set_double(&in, 41.25);
+    CHECK(add(&in, 1, &out) == ESABI_ERR_BAD_ARGUMENTS);
     esabi_value_set_i32(&in, INT32_MAX);
     CHECK(add(&in, 1, &out) == ESABI_ERR_RANGE);
     esabi_value_set_i32(&in, INT32_MIN);
@@ -117,6 +133,19 @@ int main(int argc, char **argv) {
     CHECK(out.reserved == 0);
     release(out.payload.string_value);
     release(NULL);
+    CHECK(script(NULL, 0, &out) == ESABI_OK);
+    CHECK(esabi_value_get_script(&out) && strcmp(esabi_value_get_script(&out), "6 * 7") == 0);
+    release(out.payload.string_value);
+    {
+        char sample[] = "A\xc3\xa9";
+        esabi_value_set_string(&in, sample);
+        CHECK(copy(&in, 1, &out) == ESABI_OK);
+        CHECK(esabi_value_get_string(&out) && strcmp(esabi_value_get_string(&out), sample) == 0);
+        CHECK(out.payload.string_value != sample);
+        release(out.payload.string_value);
+    }
+    CHECK(balance(NULL, 0, &out) == ESABI_OK);
+    CHECK(esabi_value_get_u32(&out, &u) && u == 0);
     terminate();
     CLOSE(lib);
     printf("C/Rust dynamic ABI smoke passed: %s (%u bytes)\n", ESABI_ABI_PROFILE_NAME, (unsigned)sizeof(esabi_value));

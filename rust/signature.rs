@@ -43,6 +43,28 @@ pub const fn validate_signature(name: &str, args: &str) {
     }
 }
 
+/// Reject duplicate names: the host does not support overloaded native signatures.
+#[doc(hidden)]
+pub const fn validate_unique_names(names: &[&str]) {
+    let mut i = 0;
+    while i < names.len() {
+        let mut j = 0;
+        while j < i {
+            let a = names[i].as_bytes();
+            let b = names[j].as_bytes();
+            if a.len() == b.len() {
+                let mut k = 0;
+                while k < a.len() && a[k] == b[k] {
+                    k += 1;
+                }
+                assert!(k != a.len(), "duplicate ExternalObject method name");
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+}
+
 /// Validate a NUL-terminated metadata string produced by the macro.
 #[doc(hidden)]
 pub const fn signature_cstr(bytes: &'static [u8]) -> &'static CStr {
@@ -64,12 +86,19 @@ pub const fn signature_cstr(bytes: &'static [u8]) -> &'static CStr {
 /// let _ = esabi::signature_table!(invalid => "x");
 /// ```
 ///
+/// Duplicate method names are rejected rather than relying on undefined host behavior.
+///
+/// ```compile_fail
+/// let _ = esabi::signature_table!(dup => "d", dup => "f");
+/// ```
+///
 /// The returned CStr is immutable; use a separately owned writable buffer if
 /// the host requires a mutable initialization pointer.
 #[macro_export]
 macro_rules! signature_table {
     ($first:ident => $args:literal $(, $name:ident => $rest:literal)* $(,)?) => {{
         const _: () = {
+            $crate::validate_unique_names(&[stringify!($first), $(stringify!($name),)*]);
             $crate::validate_signature(stringify!($first), $args);
             $($crate::validate_signature(stringify!($name), $rest);)*
         };

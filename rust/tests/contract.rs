@@ -280,3 +280,80 @@ fn legacy_x86_four_byte_aligned_slots() {
         assert_eq!(p.add(2).read_unaligned().get_i32(), Some(-42));
     }
 }
+
+#[test]
+fn exact_numeric_conversion_boundaries() {
+    let mut v = Value::undefined();
+    for n in [
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NAN,
+        -2147483649.0,
+        -2147483648.5,
+        -0.5,
+        0.5,
+        2147483647.5,
+        2147483648.0,
+        4294967295.5,
+        4294967296.0,
+    ] {
+        v.set_double(n);
+        assert_eq!(v.get_exact_i32(), None, "{n}");
+    }
+    for n in [-2147483648.0, -1.0, -0.0, 0.0, 1.0, 2147483647.0] {
+        v.set_double(n);
+        assert_eq!(v.get_exact_i32(), Some(n as i32));
+        assert_eq!(v.get_i32(), None);
+    }
+    for n in [0.0, -0.0, 1.0, 2147483648.0, 4294967295.0] {
+        v.set_double(n);
+        assert_eq!(v.get_exact_u32(), Some(n as u32));
+        assert_eq!(v.get_u32(), None);
+    }
+    for n in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0, -0.5, 0.5, 4294967296.0] {
+        v.set_double(n);
+        assert_eq!(v.get_exact_u32(), None, "{n}");
+    }
+    v.set_i32(-1);
+    assert_eq!(v.get_exact_u32(), None);
+    assert_eq!(v.get_number(), Some(-1.0));
+    v.set_u32(u32::MAX);
+    assert_eq!(v.get_exact_i32(), None);
+    assert_eq!(v.get_number(), Some(4294967295.0));
+    v.set_bool(true);
+    assert_eq!(v.get_exact_i32(), None);
+    assert_eq!(v.get_exact_u32(), None);
+    assert_eq!(v.get_number(), None);
+    v.set_string(ptr::null_mut());
+    assert_eq!(v.get_number(), None);
+}
+
+#[test]
+fn deterministic_numeric_differential() {
+    let mut state = 0x6a09e667f3bcc909u64;
+    let mut v = Value::undefined();
+    // Bounded under Miri, broad under native debug and release tests.
+    let iterations = if cfg!(miri) { 256 } else { 65536 };
+    for _ in 0..iterations {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        let i = state as i32;
+        v.set_i32(i);
+        assert_eq!(v.get_exact_i32(), Some(i));
+        assert_eq!(v.get_number(), Some(f64::from(i)));
+        v.set_double(f64::from(i));
+        assert_eq!(v.get_exact_i32(), Some(i));
+        v.set_double(f64::from(i) + 0.25);
+        assert_eq!(v.get_exact_i32(), None);
+        let u = state as u32;
+        v.set_u32(u);
+        assert_eq!(v.get_exact_u32(), Some(u));
+        v.set_double(f64::from(u));
+        assert_eq!(v.get_exact_u32(), Some(u));
+        v.set_double(f64::from(u) + 0.25);
+        assert_eq!(v.get_exact_u32(), None);
+        v.set_double(f64::from_bits(state));
+        assert_eq!(v.get_double().unwrap().to_bits(), state);
+    }
+}
