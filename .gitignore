@@ -8,3 +8,6 @@ install/
 *.dll
 *.exp
 *.pdb
+target/
+Cargo.lock
+/rust-ffi-smoke
