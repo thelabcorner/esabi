@@ -1,0 +1,61 @@
+{
+  "name": "esabi",
+  "version": "0.3.1",
+  "description": "TypeScript binary ABI and native ExternalObject clients",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thelabcorner/esabi.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist",
+    "docs/TYPESCRIPT.md",
+    "LICENSE",
+    "README.md",
+    "ABI.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./bun": {
+      "types": "./dist/adapters/bun.d.ts",
+      "default": "./dist/adapters/bun.js"
+    },
+    "./deno": {
+      "types": "./dist/adapters/deno.d.ts",
+      "default": "./dist/adapters/deno.js"
+    },
+    "./node": {
+      "types": "./dist/adapters/node.d.ts",
+      "default": "./dist/adapters/node.js"
+    },
+    "./extendscript": {
+      "types": "./dist/extendscript.d.ts",
+      "default": "./dist/extendscript.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test typescript/tests/core.test.mjs",
+    "typecheck": "tsc -p tsconfig.tests.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "koffi": "^3.3.2"
+  },
+  "peerDependenciesMeta": {
+    "koffi": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "koffi": "3.3.2"
+  }
+}
