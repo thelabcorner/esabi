@@ -365,3 +365,25 @@ fn deterministic_numeric_differential() {
         assert_eq!(v.get_double().unwrap().to_bits(), state);
     }
 }
+
+#[test]
+fn address_wrap_rejected_before_access() {
+    let address = usize::MAX & !(FOREIGN_VALUE_ALIGNMENT - 1);
+    let p = core::ptr::without_provenance::<Value>(address);
+    assert!(!is_value_pointer_compatible(p));
+    assert_eq!(
+        unsafe { Args::from_raw(p, 1) }.err(),
+        Some(ERR_BAD_ARGUMENTS)
+    );
+    assert_eq!(
+        unsafe { write_result(p.cast_mut(), Value::undefined()) },
+        ERR_BAD_ARGUMENTS
+    );
+    let address = (usize::MAX - VALUE_SIZE) & !(FOREIGN_VALUE_ALIGNMENT - 1);
+    let p = core::ptr::without_provenance::<Value>(address);
+    assert!(is_value_pointer_compatible(p));
+    assert_eq!(
+        unsafe { Args::from_raw(p, 2) }.err(),
+        Some(ERR_BAD_ARGUMENTS)
+    );
+}

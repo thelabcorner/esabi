@@ -58,10 +58,12 @@ assert_eq!(metadata.to_bytes(), b"add_one_d,ping_");
 ```
 
 The macro emits static immutable CStr metadata. Do not cast it to a mutable
-host buffer if the host can write to it. The example duplicates it into an owned CString and transfers that allocation
-through ESInitialize, using ESFreeMem for the matching deallocator. Returned
-strings and scripts follow the same allocator/deallocator contract. Never free
-a borrowed input or static buffer as if it were a Rust-owned CString. CString::from_raw must only receive
+host buffer if the host can write to it. The example stores initialization metadata in a stable library-owned writable
+buffer. Its ESFreeMem recognizes that buffer and does not free it; method
+returns are separately allocated CString values and are freed with the matching
+allocator. Illustrator 31.0.1 retained the initialization pointer during the
+session, so it must not be confused with a method-returned allocation. Never
+free a borrowed input or static buffer as if it were a Rust-owned CString. CString::from_raw must only receive
 an original CString::into_raw pointer whose length has not changed.
 
 ## API and safety boundary
@@ -76,7 +78,10 @@ an original CString::into_raw pointer whose length has not changed.
   Strict integer getters do not coerce. Opt-in `get_exact_i32`, `get_exact_u32`
   and `get_number` accept numeric tags without silent truncation, overflow or
   nonnumeric conversion. This handles hosts that pass JavaScript numbers as
-  DOUBLE despite integer signature metadata.
+  DOUBLE despite integer signature metadata. On Illustrator 31.0.1, `tagSigned_d`
+  received INTEGER (123), while `tag_signed_d` received DOUBLE (3). Use
+  `coercion_signature_table!` for underscore-free names if host coercion is
+  required, or use the exact numeric helpers for underscore-containing exports.
 - `Args::from_raw` rejects negative counts, null nonempty arrays, misalignment,
   and lengths exceeding Rust's slice size bound. It cannot prove that foreign
   memory is readable, its tag and active payload initialized, in one live allocation or free of concurrent
@@ -135,5 +140,13 @@ For an Adobe host probe, build or obtain the Windows LONG32 cdylib from the
 CI artifact, set `ESABI_RUST_DLL` to its absolute path, and execute
 [`tests/rust_host_smoke.jsx`](../tests/rust_host_smoke.jsx) in ExtendScript.
 It tests direct calls and repeated host-managed returned strings without
-modifying an Illustrator document. Live host certification remains separate
-from C loader conformance.
+modifying an Illustrator document. For three independent load/terminate cycles
+against the running Windows Illustrator instance:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests/run-rust-host.ps1 -Dll path/to/rust_externalobject.dll
+```
+
+The runner copies the same verified DLL bytes to unique paths because a
+terminated ExternalObject may be cached by path in Illustrator. The JSON
+result records the input hash, cycle count, host result and elapsed time.

@@ -86,14 +86,19 @@ pub const fn signature_cstr(bytes: &'static [u8]) -> &'static CStr {
 /// let _ = esabi::signature_table!(invalid => "x");
 /// ```
 ///
+/// On Illustrator 31.0.1, a typed name containing an underscore may receive
+/// default JavaScript tags instead of the requested coercion. For names that
+/// must drive coercion, use `coercion_signature_table!` with underscore-free
+/// names. This macro preserves the C header's general serialization contract.
+///
 /// Duplicate method names are rejected rather than relying on undefined host behavior.
 ///
 /// ```compile_fail
 /// let _ = esabi::signature_table!(dup => "d", dup => "f");
 /// ```
 ///
-/// The returned CStr is immutable; use a separately owned writable buffer if
-/// the host requires a mutable initialization pointer.
+/// The returned CStr is immutable; supply stable library-owned writable
+/// storage when returning it through the host's mutable initialization pointer.
 #[macro_export]
 macro_rules! signature_table {
     ($first:ident => $args:literal $(, $name:ident => $rest:literal)* $(,)?) => {{
@@ -106,5 +111,44 @@ macro_rules! signature_table {
             concat!(stringify!($first), "_", $args, $(",", stringify!($name), "_", $rest,)* "\0").as_bytes()
         );
         TABLE
+    }};
+}
+
+/// Reject names containing the signature separator when coercion is required.
+#[doc(hidden)]
+pub const fn validate_coercible_name(name: &str) {
+    let bytes = name.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        assert!(
+            bytes[i] != b'_',
+            "coercion-sensitive names must not contain underscores"
+        );
+        i += 1;
+    }
+}
+
+/// Construct a signature table with underscore-free method names.
+///
+/// Illustrator 31.0.1 was observed to honor typed signatures for names such
+/// as tagSigned but not tag_signed. This stricter builder prevents that
+/// known ambiguity; it is not a guarantee about every Adobe host.
+///
+/// ```
+/// let table = esabi::coercion_signature_table!(addOne => "d", ping => "");
+/// assert_eq!(table.to_bytes(), b"addOne_d,ping_");
+/// ```
+///
+/// ```compile_fail
+/// let _ = esabi::coercion_signature_table!(add_one => "d");
+/// ```
+#[macro_export]
+macro_rules! coercion_signature_table {
+    ($first:ident => $args:literal $(, $name:ident => $rest:literal)* $(,)?) => {{
+        const _: () = {
+            $crate::validate_coercible_name(stringify!($first));
+            $($crate::validate_coercible_name(stringify!($name));)*
+        };
+        $crate::signature_table!($first => $args $(, $name => $rest)*)
     }};
 }

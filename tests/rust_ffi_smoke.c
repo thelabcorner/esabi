@@ -50,7 +50,9 @@ int main(int argc, char **argv) {
     CHECK(init && version && release && terminate && add && ping && echo && greeting);
     metadata = init(NULL, 0);
     CHECK(metadata && strcmp(metadata, "add_one_d,ping_,echo_a,greeting_,tagAny_a,tagSigned_d,tag_signed_d,tagUnsigned_u,tagDouble_f,tagString_s,tagBool_b,addStrict_d,copyString_s,returnScript_,allocationBalance_") == 0);
+    /* Initialization metadata is library-owned; freeing this address is a no-op. */
     release(metadata);
+    CHECK(init(NULL, 0) == metadata);
     balance = (esabi_function)SYMBOL(lib, "allocationBalance");
     script = (esabi_function)SYMBOL(lib, "returnScript");
     copy = (esabi_function)SYMBOL(lib, "copyString");
@@ -143,6 +145,17 @@ int main(int argc, char **argv) {
         CHECK(esabi_value_get_string(&out) && strcmp(esabi_value_get_string(&out), sample) == 0);
         CHECK(out.payload.string_value != sample);
         release(out.payload.string_value);
+    }
+    {
+        unsigned i;
+        for (i = 0; i < 4096; ++i) {
+            esabi_value_set_double(&in, (double)i);
+            CHECK(add(&in, 1, &out) == ESABI_OK);
+            CHECK(esabi_value_get_i32(&out, &n) && n == (esabi_i32)i + 1);
+            CHECK(greeting(NULL, 0, &out) == ESABI_OK);
+            CHECK(esabi_value_get_string(&out) && strcmp(esabi_value_get_string(&out), "hello from Rust") == 0);
+            release(out.payload.string_value);
+        }
     }
     CHECK(balance(NULL, 0, &out) == ESABI_OK);
     CHECK(esabi_value_get_u32(&out, &u) && u == 0);

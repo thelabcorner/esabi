@@ -21,6 +21,21 @@ const SIGNATURE: &core::ffi::CStr = signature_table!(
     returnScript => "",
     allocationBalance => "",
 );
+// Illustrator retains the initialization metadata rather than calling
+// ESFreeMem immediately. Use stable library-owned storage, not a heap return.
+// ESFreeMem explicitly recognizes this one non-owned address.
+const METADATA_LEN: usize = SIGNATURE.to_bytes_with_nul().len();
+static mut METADATA: [u8; METADATA_LEN] = {
+    let src = SIGNATURE.to_bytes_with_nul();
+    let mut dst = [0; METADATA_LEN];
+    let mut i = 0;
+    while i < METADATA_LEN {
+        dst[i] = src[i];
+        i += 1;
+    }
+    dst
+};
+
 static ALLOCATED: AtomicUsize = AtomicUsize::new(0);
 static FREED: AtomicUsize = AtomicUsize::new(0);
 
@@ -30,11 +45,12 @@ fn owned_string(value: &CStr) -> *mut core::ffi::c_char {
     p
 }
 
-initialize_function!(_argv, _argc, { owned_string(SIGNATURE) });
+initialize_function!(_argv, _argc, { (&raw mut METADATA).cast() });
 version_function!({ 1 });
 free_function!(pointer, {
-    // Only pointers created by CString::into_raw are passed to ESFreeMem.
-    if !pointer.is_null() {
+    // Initialization metadata has library lifetime. All method-returned
+    // strings/scripts are owned CString allocations paired with this function.
+    if !pointer.is_null() && pointer != (&raw mut METADATA).cast() {
         drop(unsafe { CString::from_raw(pointer.cast()) });
         FREED.fetch_add(1, Ordering::Relaxed);
     }

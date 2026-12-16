@@ -9,7 +9,7 @@ repository = "https://github.com/thelabcorner/esabi"
 readme = "README.md"
 keywords = ["extendscript", "ffi", "adobe", "abi"]
 categories = ["no-std", "development-tools::ffi"]
-include = ["Cargo.toml", "rust/**", "README.md", "LICENSE", "ABI.md", "docs/RUST.md", "include/esabi/**", "tests/rust_ffi_smoke.c"]
+include = ["Cargo.toml", "rust/**", "README.md", "LICENSE", "ABI.md", "docs/RUST.md", "include/esabi/**", "tests/rust_ffi_smoke.c", "tests/rust_host_smoke.jsx", "tests/run-rust-host.ps1"]
 
 [package.metadata.docs.rs]
 features = ["long64"]

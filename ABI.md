@@ -138,6 +138,8 @@ Multiple entries can be joined with `ESABI_SIGNATURE_SEPARATOR`.
 
 These strings are metadata for the ExternalObject surface; they are not a replacement for validating `argc` and actual value tags inside native methods.
 
+Live Illustrator 31.0.1 probes showed that a typed name without an underscore (`tagSigned_d`) receives an INTEGER argument, whereas an embedded underscore (`tag_signed_d`) received a DOUBLE for the same JavaScript number. Use underscore-free method names when relying on coercion, or explicitly validate and convert numeric tags. The C serialization macros remain unchanged for existing consumers.
+
 ## 11. Argument helpers
 
 `esabi_arg_at` checks:

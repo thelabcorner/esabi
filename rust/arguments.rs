@@ -14,7 +14,9 @@ pub const FOREIGN_VALUE_ALIGNMENT: usize = if cfg!(all(windows, target_arch = "x
 /// This does not establish that memory is valid, readable, or writable.
 #[inline]
 pub fn is_value_pointer_compatible(pointer: *const Value) -> bool {
-    !pointer.is_null() && pointer.addr() % FOREIGN_VALUE_ALIGNMENT == 0
+    !pointer.is_null()
+        && pointer.addr() % FOREIGN_VALUE_ALIGNMENT == 0
+        && pointer.addr().checked_add(size_of::<Value>()).is_some()
 }
 
 /// Borrowed host arguments. Reads copy one value at a time, without
