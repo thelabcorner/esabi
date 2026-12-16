@@ -5,7 +5,7 @@
   <img src="assets/readme-hero/hero.svg" alt="ESABI. A checked native boundary. The caller-side typed slots align with the declared ExternalObject ABI and native export. A matched value layout is validated before an illustrative host result is accepted." width="100%">
 </picture>
 
-Modern C/C++ declarations for Adobe ExtendScript ExternalObject
+Modern C/C++ and Rust declarations for Adobe ExtendScript ExternalObject
 
 ### Header-only ABI definitions, checked value helpers, and verified Windows export contracts
 
@@ -165,6 +165,11 @@ Current version: **0.3.1**.
 ---
 
 ## Installation
+
+### Rust (Cargo)
+
+A dependency-free, `no_std` Rust implementation shares the same ABI revision and explicit LONG32/LONG64 profiles. See [Rust integration](docs/RUST.md) for Cargo installation, checked FFI helpers, exports and the loadable example.
+
 
 ### CMake with FetchContent
 

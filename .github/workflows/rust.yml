@@ -1,0 +1,118 @@
+name: Rust ABI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  abi:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            feature: long32
+            profile: 1
+            vcarch: x64
+          - os: windows-latest
+            target: i686-pc-windows-msvc
+            feature: long32
+            profile: 1
+            vcarch: x86
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            feature: long64
+            profile: 2
+            vcarch: x64
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            feature: long32
+            profile: 1
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            feature: long64
+            profile: 2
+          - os: macos-14
+            target: aarch64-apple-darwin
+            feature: long64
+            profile: 2
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rust target
+        run: rustup target add ${{ matrix.target }}
+      - name: Test ABI contract
+        run: cargo test --target ${{ matrix.target }} --features ${{ matrix.feature }}
+      - name: Test optimized ABI contract
+        run: cargo test --release --target ${{ matrix.target }} --features ${{ matrix.feature }}
+      - name: Clippy
+        run: cargo clippy --target ${{ matrix.target }} --features ${{ matrix.feature }} --all-targets -- -D warnings
+      - name: Build loadable Rust library
+        run: cargo build --release --target ${{ matrix.target }} --features ${{ matrix.feature }} --example rust_externalobject
+      - name: Independent Windows C consumer and exact export names
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual C++ tools unavailable' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvarsall.bat'
+          $dll = (Resolve-Path 'target/${{ matrix.target }}/release/examples/rust_externalobject.dll').Path
+          $command = 'call "' + $vcvars + '" ${{ matrix.vcarch }} && cl /nologo /W4 /std:c11 /Iinclude /DESABI_ABI_PROFILE=${{ matrix.profile }} tests\rust_ffi_smoke.c /Ferust-ffi-smoke.exe && dumpbin /exports "' + $dll + '" && rust-ffi-smoke.exe "' + $dll + '"'
+          cmd.exe /d /c $command
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Independent Unix C consumer
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            cc -std=c11 -Wall -Wextra -Werror -Iinclude -DESABI_ABI_PROFILE=${{ matrix.profile }} tests/rust_ffi_smoke.c -o rust-ffi-smoke
+            ./rust-ffi-smoke "target/${{ matrix.target }}/release/examples/librust_externalobject.dylib"
+          else
+            cc -std=c11 -Wall -Wextra -Werror -Iinclude -DESABI_ABI_PROFILE=${{ matrix.profile }} tests/rust_ffi_smoke.c -ldl -o rust-ffi-smoke
+            ./rust-ffi-smoke "target/${{ matrix.target }}/release/examples/librust_externalobject.so"
+          fi
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Rust 1.85 MSRV
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal
+          cargo +1.85.0 test --features long32
+          cargo +1.85.0 test --features long64
+      - name: Reject ambiguous and implicit non-Windows profiles
+        shell: bash
+        run: |
+          if cargo check --lib; then exit 1; fi
+          if cargo check --lib --features long32,long64; then exit 1; fi
+      - name: Check Cargo package
+        run: cargo package --allow-dirty --features long64
+  windows-default:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test
+      - name: Reject LONG64 on 32-bit Windows
+        shell: pwsh
+        run: |
+          rustup target add i686-pc-windows-msvc
+          cargo check --lib --target i686-pc-windows-msvc --features long64
+          if ($LASTEXITCODE -eq 0) { throw 'LONG64 incorrectly accepted on x86' }
+          exit 0
+  miri:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Miri
+        run: rustup toolchain install nightly --profile minimal --component miri
+      - name: Validate unsafe-boundary invariants
+        run: |
+          cargo +nightly miri test --test contract --features long32
+          cargo +nightly miri test --test contract --features long64

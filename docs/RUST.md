@@ -1,0 +1,123 @@
+# Native Rust ESABI
+
+ESABI includes a dependency-free, `#![no_std]` Rust crate for writing
+Adobe ExtendScript ExternalObject dynamic libraries without a C/C++ shim.
+The C headers remain unchanged. Both language surfaces target ABI revision 1.
+
+## Add the crate
+
+Minimum Rust version: 1.85 (edition 2024). Until the crate is published,
+use a pinned Git revision or a local path dependency:
+
+```toml
+[dependencies]
+esabi = { path = "../esabi" }
+
+[lib]
+crate-type = ["cdylib"]
+```
+
+Windows automatically selects LONG32. For other platforms select one explicit
+Cargo feature (`long32` or `long64`). Features are mutually exclusive;
+Cargo feature unification must not request both. LONG64 on a 32-bit target,
+unsupported pointer widths, and mismatched natural alignment fail compilation.
+
+| Profile | Word | Value size | Alignment | Tag offset | Reserved offset |
+| --- | --- | --- | --- | --- | --- |
+| LONG32 | 32 | 16 | 8 | 8 | 12 |
+| LONG64 | 64 | 24 | 8 | 8 | 16 |
+
+Both profiles have an 8-byte payload. LONG64 is structural, not a claim
+of live Adobe LP64 host support.
+
+## Author a native method
+
+```rust
+use esabi::*;
+
+direct_function!(add_one(argv, argc, retval) {
+    let args = match unsafe { Args::from_raw(argv, argc) } {
+        Ok(args) if args.len() == 1 => args,
+        _ => return ERR_BAD_ARGUMENTS,
+    };
+    let Some(n) = args.get_i32(0) else { return ERR_BAD_ARGUMENTS; };
+    let Some(n) = n.checked_add(1) else { return ERR_RANGE; };
+    let mut result = Value::undefined();
+    result.set_i32(n);
+    unsafe { write_result(retval, result) }
+});
+```
+
+For a complete loadable library, including ESInitialize, ESGetVersion,
+ESFreeMem, ESTerminate, checked exports and matching Rust string deallocation,
+see [the cdylib example](../rust/examples/externalobject.rs).
+
+```rust
+let metadata = esabi::signature_table!(add_one => "d", ping => "");
+assert_eq!(metadata.to_bytes(), b"add_one_d,ping_");
+```
+
+The macro emits static immutable CStr metadata. Do not cast it to a mutable
+host buffer if the host can write to it. The example uses writable static
+storage; the host must respect the initialization buffer's lifetime and
+synchronization contract. Returned strings and scripts must use the same
+allocator/deallocator pair; never free a borrowed input or initialization
+buffer as if it were a Rust-owned CString. CString::from_raw must only receive
+an original CString::into_raw pointer whose length has not changed.
+
+## API and safety boundary
+
+- `Long`, `ULong`, `TypeTag`, `Error`, `LiveObject`, `Payload`, and `Value`
+  encode the same representation as the C declarations; raw tags and statuses
+  are integers so unknown values remain representable.
+- `Value` setters reset the payload and reserved field, preserve binary64
+  bits, and distinguish string/script and both LiveObject tags. Checked
+  getters return Option, reject mismatches and LONG64 integer overflow,
+  and never dereference raw pointers. A tagged null pointer is Some(null).
+- `Args::from_raw` rejects negative counts, null nonempty arrays, misalignment,
+  and lengths exceeding Rust's slice size bound. It cannot prove that foreign
+  memory is readable, initialized, in one live allocation or free of concurrent
+  writes. The caller must establish those facts. Zero arguments may use null.
+- `write_result` writes without reading uninitialized output storage. Its
+  caller must establish writability and absence of overlapping live Rust
+  references. Finish borrowing arguments before writing an aliased output.
+- `Value::from_raw_parts` is unsafe because the known tag's active member must
+  be initialized and valid. Reading the raw union's inactive bytes can be
+  undefined behavior (including uninitialized bytes or pointer provenance).
+- The entry macros pin extern "C" and exact names. Export names must be unique.
+  Do not let panics or foreign exceptions cross the ABI. In std consumers,
+  catch panics inside the boundary only if the application can recover safely;
+  in no_std or panic=abort builds, avoid panics in exported functions entirely.
+- No allocator, host loader, C compiler, build script, or runtime dependency
+  is required by the library itself. The example uses std, not the library.
+- This covers direct-access ExternalObject ABI only, not Adobe's larger indirect
+  client/object API.
+
+## Validation
+
+On Windows:
+
+```powershell
+cargo test
+cargo test --features long64
+cargo build --release --example rust_externalobject
+```
+
+On Unix-like systems (structural testing):
+
+```sh
+cargo test --features long32
+cargo test --features long64
+cargo build --release --example rust_externalobject --features long64
+cc -std=c11 -DESABI_ABI_PROFILE=2 -Iinclude tests/rust_ffi_smoke.c -ldl -o rust-ffi-smoke
+./rust-ffi-smoke ./target/release/examples/librust_externalobject.so
+```
+
+On macOS omit -ldl and use the .dylib extension.
+
+The integration tests check C header constants, layouts, scalar transitions,
+opaque pointers, unknown tags, bounds, output initialization and semantic
+overflow. The independent C smoke program loads the actual Rust shared library,
+resolves every required export by its exact name, invokes the native function
+pointers and tests allocator pairing. See the Rust CI workflow for the planned
+platform/profile matrix. These tests do not replace a live Illustrator test.

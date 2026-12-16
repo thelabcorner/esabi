@@ -1,0 +1,32 @@
+[package]
+name = "esabi"
+version = "0.3.1"
+edition = "2024"
+rust-version = "1.85"
+description = "Checked Adobe ExtendScript ExternalObject ABI declarations and helpers"
+license = "MIT"
+repository = "https://github.com/thelabcorner/esabi"
+readme = "README.md"
+keywords = ["extendscript", "ffi", "adobe", "abi"]
+categories = ["no-std", "development-tools::ffi"]
+include = ["Cargo.toml", "rust/**", "README.md", "LICENSE", "ABI.md", "docs/RUST.md", "include/esabi/**", "tests/rust_ffi_smoke.c"]
+
+[package.metadata.docs.rs]
+features = ["long64"]
+
+[lib]
+path = "rust/lib.rs"
+
+[features]
+default = []
+long32 = []
+long64 = []
+
+[[example]]
+name = "rust_externalobject"
+path = "rust/examples/externalobject.rs"
+crate-type = ["cdylib"]
+
+[[test]]
+name = "contract"
+path = "rust/tests/contract.rs"

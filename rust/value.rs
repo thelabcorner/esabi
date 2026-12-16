@@ -1,0 +1,220 @@
+use crate::*;
+use core::ffi::c_char;
+
+impl Value {
+    /// Empty, deterministically cleared value.
+    #[inline]
+    pub const fn undefined() -> Self {
+        Self {
+            payload: Payload { raw_bits: 0 },
+            tag: TYPE_UNDEFINED,
+            reserved: 0,
+        }
+    }
+
+    /// Construct a value from a raw host representation.
+    ///
+    /// # Safety
+    /// The member selected by a known tag must be initialized and valid for
+    /// that Rust field type. Unknown and undefined tags do not read payloads.
+    /// Pointer members may be null or dangling; this API never dereferences them.
+    #[inline]
+    pub const unsafe fn from_raw_parts(payload: Payload, tag: TypeTag, reserved: Long) -> Self {
+        Self {
+            payload,
+            tag,
+            reserved,
+        }
+    }
+
+    /// Raw tag, including unknown host values.
+    #[inline]
+    pub const fn tag(&self) -> TypeTag {
+        self.tag
+    }
+    /// Host reserved word. New values always set this to zero.
+    #[inline]
+    pub const fn reserved(&self) -> Long {
+        self.reserved
+    }
+    /// Test the exact tag.
+    #[inline]
+    pub const fn is(&self, tag: TypeTag) -> bool {
+        self.tag == tag
+    }
+    /// Copy the raw union without interpreting its bytes.
+    #[inline]
+    pub const fn payload(&self) -> Payload {
+        self.payload
+    }
+    /// Reset all payload and reserved bytes.
+    #[inline]
+    pub fn reset(&mut self) {
+        *self = Self::undefined();
+    }
+
+    /// Reset to undefined.
+    #[inline]
+    pub fn set_undefined(&mut self) {
+        self.reset();
+    }
+
+    /// Set a canonical boolean.
+    #[inline]
+    pub fn set_bool(&mut self, value: bool) {
+        self.reset();
+        self.payload.signed_value = Long::from(value);
+        self.tag = TYPE_BOOL;
+    }
+
+    /// Set a semantic signed 32-bit integer.
+    #[inline]
+    pub fn set_i32(&mut self, value: i32) {
+        self.reset();
+        #[cfg(feature = "long64")]
+        let value = Long::from(value);
+        self.payload.signed_value = value;
+        self.tag = TYPE_INTEGER;
+    }
+
+    /// Set a semantic unsigned 32-bit integer.
+    #[inline]
+    pub fn set_u32(&mut self, value: u32) {
+        self.reset();
+        #[cfg(feature = "long64")]
+        let value = ULong::from(value);
+        self.payload.unsigned_value = value;
+        self.tag = TYPE_UINTEGER;
+    }
+
+    /// Set a binary64 value, preserving NaN and signed-zero bits.
+    #[inline]
+    pub fn set_double(&mut self, value: f64) {
+        self.reset();
+        self.payload.double_value = value;
+        self.tag = TYPE_DOUBLE;
+    }
+
+    /// Encode a raw string pointer without allocating, borrowing or transferring ownership.
+    #[inline]
+    pub fn set_string(&mut self, value: *mut c_char) {
+        self.reset();
+        self.payload.string_value = value;
+        self.tag = TYPE_STRING;
+    }
+
+    /// Encode a raw script pointer without allocating or transferring ownership.
+    #[inline]
+    pub fn set_script(&mut self, value: *mut c_char) {
+        self.reset();
+        self.payload.string_value = value;
+        self.tag = TYPE_SCRIPT;
+    }
+
+    /// Encode an opaque LiveObject handle.
+    #[inline]
+    pub fn set_live_object(&mut self, value: LiveObject) {
+        self.reset();
+        self.payload.object_value = value;
+        self.tag = TYPE_LIVE_OBJECT;
+    }
+
+    /// Encode a LiveObject release request.
+    #[inline]
+    pub fn set_live_object_release(&mut self, value: LiveObject) {
+        self.reset();
+        self.payload.object_value = value;
+        self.tag = TYPE_LIVE_OBJECT_RELEASE;
+    }
+
+    /// Read a boolean; any nonzero host word is true.
+    #[inline]
+    pub fn get_bool(&self) -> Option<bool> {
+        if self.is(TYPE_BOOL) {
+            Some(unsafe { self.payload.signed_value } != 0)
+        } else {
+            None
+        }
+    }
+
+    /// Read a signed semantic integer; reject LONG64 overflow.
+    #[inline]
+    pub fn get_i32(&self) -> Option<i32> {
+        if !self.is(TYPE_INTEGER) {
+            return None;
+        }
+        let n = unsafe { self.payload.signed_value };
+        #[cfg(feature = "long64")]
+        {
+            i32::try_from(n).ok()
+        }
+        #[cfg(not(feature = "long64"))]
+        {
+            Some(n)
+        }
+    }
+
+    /// Read an unsigned semantic integer; reject LONG64 overflow.
+    #[inline]
+    pub fn get_u32(&self) -> Option<u32> {
+        if !self.is(TYPE_UINTEGER) {
+            return None;
+        }
+        let n = unsafe { self.payload.unsigned_value };
+        #[cfg(feature = "long64")]
+        {
+            u32::try_from(n).ok()
+        }
+        #[cfg(not(feature = "long64"))]
+        {
+            Some(n)
+        }
+    }
+
+    /// Read a binary64 payload.
+    #[inline]
+    pub fn get_double(&self) -> Option<f64> {
+        if self.is(TYPE_DOUBLE) {
+            Some(unsafe { self.payload.double_value })
+        } else {
+            None
+        }
+    }
+
+    /// Read a string pointer. Some(null) is distinct from a wrong tag.
+    #[inline]
+    pub fn get_string(&self) -> Option<*const c_char> {
+        if self.is(TYPE_STRING) {
+            Some(unsafe { self.payload.string_value }.cast_const())
+        } else {
+            None
+        }
+    }
+
+    /// Read a script pointer without dereferencing it.
+    #[inline]
+    pub fn get_script(&self) -> Option<*const c_char> {
+        if self.is(TYPE_SCRIPT) {
+            Some(unsafe { self.payload.string_value }.cast_const())
+        } else {
+            None
+        }
+    }
+
+    /// Read either LiveObject tag without dereferencing it.
+    #[inline]
+    pub fn get_live_object(&self) -> Option<LiveObject> {
+        if self.is(TYPE_LIVE_OBJECT) || self.is(TYPE_LIVE_OBJECT_RELEASE) {
+            Some(unsafe { self.payload.object_value })
+        } else {
+            None
+        }
+    }
+}
+
+impl Default for Value {
+    #[inline]
+    fn default() -> Self {
+        Self::undefined()
+    }
+}
