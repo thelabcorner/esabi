@@ -17,3 +17,11 @@ defineABI({ bad:{args:"x",returns:"d"} });
 defineABI({ bad:{args:"d",returns:"z"} });
 void load("fixture.dll",contract,{profile:LONG32,metadataOwnership:"borrowed"});
 void [a,b,c];
+
+const add = lib.bind("addOne");
+const result: number = add(1);
+// @ts-expect-error binding preserves the parameter types
+add("one");
+// @ts-expect-error cannot bind an unknown method
+lib.bind("unknown");
+void result;

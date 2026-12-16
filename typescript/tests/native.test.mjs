@@ -17,9 +17,10 @@ const contract = defineABI({
   tagDouble: {args:"f",returns:"d"},
   tagAny: {args:"a",returns:"d"},
   tagBool: {args:"b",returns:"d"},
-  tagString: {args:"s",returns:"d"}
+  tagString: {args:"s",returns:"d"},
+  ...(producer === "C" ? {mix:{args:"dbufss",returns:"s"},alias:{args:"s",returns:"s"}} : {})
 });
-const lib = await load(dll,contract,{profile:p,metadataOwnership,maxInputBytes:1024});
+const lib = await load(dll,contract,{profile:p,metadataOwnership,maxInputBytes:1024,expectedVersion:1});
 let checks=0;
 function eq(a,b){assert.deepEqual(a,b);checks++;}
 function rejects(fn, check){assert.throws(fn,check);checks++;}
@@ -27,6 +28,8 @@ try {
   eq(lib.version,1n);
   eq(lib.invoke("allocationBalance"),0);
   eq(lib.invoke("ping"),42);
+  const add = lib.bind("add_one");
+  eq(add(41),42);
   eq(lib.invoke("add_one",41),42);
   eq(lib.invoke("add_one",-43),-42);
   eq(lib.invoke("add_one",-2147483648),-2147483647);
@@ -35,6 +38,12 @@ try {
   rejects(()=>lib.invoke("add_one"),RangeError);
   rejects(()=>lib.invoke("copyString","a\0b"),TypeError);
   rejects(()=>lib.invoke("copyString","x".repeat(1025)),RangeError);
+  rejects(()=>lib.invoke("copyString","\uD800"),TypeError);
+  if(producer === "C"){
+    eq(lib.invoke("mix",-42,true,4294967295,1.25,"left","right"),"mixed OK");
+    rejects(()=>lib.invoke("mix",-42,true,4294967295,1.25,"right","left"),e=>e instanceof NativeError && e.code===20n);
+    rejects(()=>lib.invoke("alias","borrowed"),/aliases borrowed/);
+  }
   eq(lib.invoke("echo",undefined),undefined);
   eq(lib.invoke("echo",true),true);
   eq(lib.invoke("echo",false),false);
@@ -53,7 +62,7 @@ try {
   eq(lib.invoke("copyString",""),"");
   eq(lib.invoke("copyString","é中😀"),"é中😀");
   for(let i=0;i<4096;i++){
-    eq(lib.invoke("add_one",i),i+1);
+    eq(add(i),i+1);
     eq(lib.invoke("greeting"),"hello from "+producer);
     eq(lib.invoke("copyString","test-"+i+"é😀"),"test-"+i+"é😀");
   }

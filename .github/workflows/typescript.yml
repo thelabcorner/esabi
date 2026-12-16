@@ -9,12 +9,16 @@ permissions:
 
 jobs:
   core:
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20.19.0', '22', '24']
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm test
@@ -24,10 +28,39 @@ jobs:
           npm pack --dry-run
           mkdir -p /tmp/esabi-package-test
           npm pack --pack-destination /tmp/esabi-package-test
+          cp typescript/tests/package-consumer.* /tmp/esabi-package-test/
           cd /tmp/esabi-package-test
           npm init -y
           npm install ./esabi-*.tgz --omit=optional
-          node --input-type=module -e 'import {Value,LONG32} from "esabi"; if(new Value(LONG32).setI32(42).getI32()!==42) process.exit(1)'
+          node package-consumer.mjs
+          node package-consumer.cjs
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --module NodeNext --target ES2022 package-consumer.mts
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.node == '24'
+        with:
+          bun-version: '1.4.4'
+      - uses: denoland/setup-deno@v2
+        if: matrix.node == '24'
+        with:
+          deno-version: 'v2.9.7'
+      - name: Packed JavaScript consumer on Bun and Deno
+        if: matrix.node == '24'
+        run: |
+          cd /tmp/esabi-package-test
+          bun package-consumer.mjs
+          deno run --allow-read --allow-env --node-modules-dir=manual package-consumer.mjs
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node typescript/tests/browser.mjs
   native:
     strategy:
       fail-fast: false
@@ -69,7 +102,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Build Rust producer
-        run: cargo build --release --features ${{ matrix.feature }} --example rust_externalobject
+        run: cargo build --release --features ${{ matrix.feature }} --example rust_externalobject --example abi_byte_vectors
       - name: Build C producer (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -78,7 +111,7 @@ jobs:
           $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (!$vs) { throw 'MSVC unavailable' }
           $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvarsall.bat'
-          $cmd = 'call "' + $vcvars + '" x64 && cl /nologo /W4 /WX /std:c11 /LD /Iinclude /DESABI_ABI_PROFILE=${{ matrix.id }} tests\typescript_ffi_fixture.c /Fec_ffi_fixture.dll'
+          $cmd = 'call "' + $vcvars + '" x64 && cl /nologo /W4 /WX /std:c11 /LD /Iinclude /DESABI_ABI_PROFILE=${{ matrix.id }} tests\typescript_ffi_fixture.c /Fec_ffi_fixture.dll && cl /nologo /W4 /WX /std:c11 /Iinclude /DESABI_ABI_PROFILE=${{ matrix.id }} tests\abi_byte_vectors.c /Feabi_byte_vectors.exe'
           cmd.exe /d /c $cmd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build C producer (Unix)
@@ -90,6 +123,16 @@ jobs:
           else
             cc -std=c11 -Wall -Wextra -Werror -shared -fPIC -Iinclude -DESABI_ABI_PROFILE=${{ matrix.id }} tests/typescript_ffi_fixture.c -o libc_ffi_fixture.so
           fi
+          cc -std=c11 -Wall -Wextra -Werror -Iinclude -DESABI_ABI_PROFILE=${{ matrix.id }} tests/abi_byte_vectors.c -o abi_byte_vectors
+      - name: Compare independent C Rust TypeScript byte vectors
+        shell: pwsh
+        run: |
+          if ($IsWindows) {
+            node typescript/tests/byte-vectors.mjs ${{ matrix.profile }} (Resolve-Path 'abi_byte_vectors.exe').Path (Resolve-Path 'target/release/examples/abi_byte_vectors.exe').Path
+          } else {
+            node typescript/tests/byte-vectors.mjs ${{ matrix.profile }} (Resolve-Path 'abi_byte_vectors').Path (Resolve-Path 'target/release/examples/abi_byte_vectors').Path
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Exercise same ABI across all runtimes and both producers
         shell: pwsh
         run: |

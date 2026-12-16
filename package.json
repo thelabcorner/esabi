@@ -9,14 +9,18 @@
     "url": "git+https://github.com/thelabcorner/esabi.git"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "files": [
     "dist",
     "docs/TYPESCRIPT.md",
     "LICENSE",
     "README.md",
-    "ABI.md"
+    "ABI.md",
+    "abi/contract.json",
+    "typescript/*.ts",
+    "typescript/adapters/*.ts",
+    "typescript/generated/*.ts"
   ],
   "exports": {
     ".": {
@@ -38,13 +42,16 @@
     "./extendscript": {
       "types": "./dist/extendscript.d.ts",
       "default": "./dist/extendscript.js"
-    }
+    },
+    "./contract.json": "./abi/contract.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "npm run abi:check && tsc -p tsconfig.json",
     "test": "npm run build && node --test typescript/tests/core.test.mjs",
     "typecheck": "tsc -p tsconfig.tests.json",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "abi:generate": "node scripts/abi-contract.mjs --write",
+    "abi:check": "node scripts/abi-contract.mjs"
   },
   "peerDependencies": {
     "koffi": "^3.3.2"
@@ -56,6 +63,7 @@
   },
   "devDependencies": {
     "typescript": "5.9.3",
-    "koffi": "3.3.2"
+    "koffi": "3.3.2",
+    "playwright": "1.66.0"
   }
 }

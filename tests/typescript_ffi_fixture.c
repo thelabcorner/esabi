@@ -7,7 +7,7 @@
 static unsigned int balance = 0;
 static const char metadata[] =
     "add_one_d,ping_,echo_a,greeting_,copyString_s,returnScript_,allocationBalance_,"
-    "tagSigned_d,tagUnsigned_u,tagDouble_f,tagAny_a,tagBool_b,tagString_s";
+    "tagSigned_d,tagUnsigned_u,tagDouble_f,tagAny_a,tagBool_b,tagString_s,mix_dbufss,alias_s";
 
 static char *owned(const char *s) {
     size_t len = strlen(s) + 1;
@@ -96,3 +96,30 @@ TAG_PROBE(tagDouble)
 TAG_PROBE(tagAny)
 TAG_PROBE(tagBool)
 TAG_PROBE(tagString)
+
+/* Multi-record stride, all scalar representations and two simultaneous borrows. */
+ESABI_DIRECT_FUNCTION(mix) {
+    esabi_i32 i;
+    esabi_u32 u;
+    int b;
+    double d;
+    const char *left, *right;
+    if (argc != 6 || !esabi_arg_get_i32(argv,argc,0,&i) ||
+        !esabi_arg_get_bool(argv,argc,1,&b) || !esabi_arg_get_u32(argv,argc,2,&u) ||
+        !esabi_arg_get_double(argv,argc,3,&d)) return ESABI_ERR_BAD_ARGUMENTS;
+    left = esabi_arg_get_string(argv,argc,4);
+    right = esabi_arg_get_string(argv,argc,5);
+    if (i != -42 || !b || u != UINT32_MAX || d != 1.25 || !left || !right ||
+        strcmp(left,"left") || strcmp(right,"right")) return ESABI_ERR_BAD_ARGUMENTS;
+    return output_string(retval,"mixed OK",0);
+}
+
+/* Intentionally invalid ownership for a negative client-side conformance test.
+ * The client must reject without calling ESFreeMem on this interior pointer. */
+ESABI_DIRECT_FUNCTION(alias) {
+    const char *s;
+    if (argc != 1 || !retval || !(s=esabi_arg_get_string(argv,argc,0)) || !*s)
+        return ESABI_ERR_BAD_ARGUMENTS;
+    esabi_value_set_string(retval,(char *)(s+1));
+    return ESABI_OK;
+}

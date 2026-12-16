@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
+import {runInNewContext} from "node:vm";
 import {readFileSync} from "node:fs";
 import * as A from "../../dist/index.js";
 import {generateExtendScript} from "../../dist/extendscript.js";
@@ -111,4 +112,111 @@ test("transport lifecycle, successful result ownership and error paths",()=>{
   events.length=0;
   assert.throws(()=>A.ExternalLibrary.connect(t,{missing:{args:"",returns:"v"}},{profile:p,metadataOwnership:"owned"}),/signature mismatch/);
   assert.deepEqual(events,["init","free:1000","terminate","close"]);
+});
+
+test("ABI profile manifest is immutable and generated data agrees",()=>{
+  const spec=JSON.parse(readFileSync(new URL("../../abi/contract.json",import.meta.url),"utf8"));
+  assert.equal(A.ABI_REVISION,spec.abiRevision);
+  assert.deepEqual(A.PROFILE_LAYOUTS,spec.profiles);
+  assert(Object.isFrozen(A.PROFILE_LAYOUTS.LONG32.pointerBytes));
+  assert.throws(()=>{A.PROFILE_LAYOUTS.LONG32.valueSize=24;},TypeError);
+});
+test("reused frames, invalid aliases, exact version and combined teardown errors",()=>{
+  const c=A.defineABI({alias:{args:"s",returns:"s"},reset:{args:"d",returns:"a"}});
+  let next=0x10000n;const memory=new Map(), addresses=new WeakMap(), events=[];
+  const t={
+    pointerBytes:8,
+    address(bytes){
+      let ptr=addresses.get(bytes);
+      if(ptr===undefined){ptr=next;next+=BigInt(Math.ceil(bytes.length/8)*8+8);addresses.set(bytes,ptr);memory.set(ptr,bytes);}
+      return ptr;
+    },
+    initialize(){events.push("init");return 0x9000n;},
+    version(){return 1;},
+    readCString(ptr){if(ptr===0x9000n)return A.signatureTable(c);throw Error("must not read aliased pointer");},
+    free(ptr){events.push("free:"+ptr);},
+    terminate(){events.push("terminate");},
+    close(){events.push("close");},
+    invoke(name,argv,argc,retval){
+      const a=memory.get(argv),o=memory.get(retval);
+      const input=new A.Value(A.LONG32,a.buffer,a.byteOffset),result=new A.Value(A.LONG32,o.buffer,o.byteOffset);
+      assert.equal(result.tag,0n);assert.equal(result.rawBits,0n);
+      if(name==="alias"){result.setString(input.getString()+1n);return 0;}
+      if(input.getI32()===1){result.setI32(42);return 0;}
+      return 0; // native leaves result untouched; old value must not escape.
+    }
+  };
+  const lib=A.ExternalLibrary.connect(t,c,{profile:A.LONG32,metadataOwnership:"borrowed",expectedVersion:1});
+  assert.throws(()=>lib.invoke("alias","abc"),/aliases borrowed/);
+  assert.equal(lib.bind("reset")(1),42);
+  assert.equal(lib.invoke("reset",2),undefined);
+  lib.close();
+  assert.deepEqual(events,["init","terminate","close"]);
+  assert.throws(()=>A.ExternalLibrary.connect(t,c,{profile:A.LONG32,metadataOwnership:"borrowed",expectedVersion:2}),/unexpected native library version/);
+  const broken={...t,terminate(){throw Error("terminate error");},close(){throw Error("close error");}};
+  assert.throws(()=>A.ExternalLibrary.connect(broken,c,{profile:A.LONG32,metadataOwnership:"borrowed",expectedVersion:2}),
+    e=>e instanceof AggregateError && e.errors.length===3 && /version/.test(e.errors[0].message));
+  const bad=A.ExternalLibrary.connect(broken,c,{profile:A.LONG32,metadataOwnership:"borrowed"});
+  assert.throws(()=>bad.close(),e=>e instanceof AggregateError && e.errors.length===2);
+  bad.close();
+  assert.throws(()=>generateExtendScript({version:{args:"",returns:"d"}}),/reserved/);
+});
+
+test("checked ES3 generation validates parameters, preserves receiver, and terminates once",()=>{
+  const c=A.defineABI({add_one:{args:"d",returns:"d"},copyString:{args:"s",returns:"s"},echo:{args:"a",returns:"a"},returnScript:{args:"",returns:"script"},bad:{args:"",returns:"u"}});
+  const {source,declarations}=generateExtendScript(c,"loadChecked",{checked:true,expectedVersion:1});
+  assert.match(declarations,/returnScript\(\): unknown/);
+  let calls=0,terminated=0;
+  const raw={version:1,
+    add_one(n){assert.equal(this,raw);calls++;return n+1;},
+    copyString(s){calls++;return s;},
+    echo(x){return x;},
+    returnScript(){return {answer:42};},
+    bad(){return -1;},
+    terminate(){terminated++;}
+  };
+  const scope={ExternalObject:function(path){assert.equal(path,"lib:fixture.dll");return raw;}};
+  runInNewContext(source,scope);
+  const api=scope.loadChecked("fixture.dll");
+  assert.equal(api.version,1);
+  assert.equal(api.add_one(41),42);
+  assert.equal(api.copyString("é中😀"),"é中😀");
+  assert.equal(api.echo(undefined),undefined);
+  assert.equal(api.returnScript().answer,42);
+  assert.throws(()=>api.add_one(1.25),/invalid argument/);
+  assert.throws(()=>api.add_one(1,2),/argument count/);
+  assert.throws(()=>api.copyString("a\0b"),/invalid argument/);
+  assert.throws(()=>api.copyString("\uD800"),/invalid argument/);
+  assert.throws(()=>api.echo({}),/invalid argument/);
+  assert.throws(()=>api.bad(),/invalid native result/);
+  assert.equal(calls,2);
+  api.terminate();api.terminate();
+  assert.equal(terminated,1);
+  assert.throws(()=>api.add_one(1),/closed/);
+  raw.version=2;
+  assert.throws(()=>scope.loadChecked("fixture.dll"),/unexpected native library version/);
+  assert.equal(terminated,2);
+  assert.throws(()=>generateExtendScript(c,"ExternalObject"),/shadows/);
+});
+
+test("argument vector views retain offset and checked typed access",()=>{
+  const p=A.LONG64;
+  const buffer=new ArrayBuffer(7+3*p.valueSize+11);
+  const bytes=new Uint8Array(buffer);bytes.fill(0xff);
+  const a=A.Args.wrap(p,buffer,3,7);
+  a.get(0).setI32(-42);
+  a.get(1).setDouble(41.0);
+  a.get(2).setString(0x123456789n);
+  assert.equal(a.getI32(0),-42);
+  assert.equal(a.getExactI32(1),41);
+  assert.equal(a.getI32(1),undefined);
+  assert.equal(a.getString(2),0x123456789n);
+  assert.equal(a.getLiveObject(2),undefined);
+  assert.equal(a.getBool(99),undefined);
+  assert(bytes.subarray(0,7).every(x=>x===255));
+  assert(bytes.subarray(7+3*p.valueSize).every(x=>x===255));
+  assert.throws(()=>A.Args.wrap(p,buffer,3,19),RangeError);
+  assert.throws(()=>a.get(0).setDoubleBits(1),TypeError);
+  assert.equal(a.getI32(0),-42);
+  assert.equal(A.profile("LONG64",8),A.LONG64);
 });

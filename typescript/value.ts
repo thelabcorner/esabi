@@ -5,12 +5,14 @@ export class Value {
   readonly profile: Profile;
   readonly bytes: Uint8Array<ArrayBuffer>;
   private readonly view: DataView<ArrayBuffer>;
-  constructor(p: Profile, buffer: ArrayBuffer = new ArrayBuffer(p.valueSize), offset = 0) {
+  constructor(p: Profile, buffer?: ArrayBuffer, offset = 0) {
     this.profile = A.checkedProfile(p);
+    const size = this.profile.valueSize;
+    buffer ??= new ArrayBuffer(size);
     if (!(buffer instanceof ArrayBuffer) || (buffer as ArrayBuffer & {resizable?: boolean}).resizable) throw new TypeError("fixed ArrayBuffer required");
-    if (!Number.isSafeInteger(offset) || offset < 0 || offset > buffer.byteLength - p.valueSize) throw new RangeError("record outside buffer");
-    this.bytes = new Uint8Array(buffer, offset, p.valueSize);
-    this.view = new DataView(buffer, offset, p.valueSize);
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > buffer.byteLength - size) throw new RangeError("record outside buffer");
+    this.bytes = new Uint8Array(buffer, offset, size);
+    this.view = new DataView(buffer, offset, size);
   }
   static allocate(p: Profile): Value { return new Value(p); }
   private signed(offset: number): bigint {
@@ -52,6 +54,7 @@ export class Value {
   }
   /** Preserve binary64 bits, including NaN payloads. */
   setDoubleBits(bits: bigint): this {
+    if (typeof bits !== "bigint") throw new TypeError("bigint bit pattern required");
     A.unsignedWord(bits, 8); this.start(A.TYPE_DOUBLE); this.view.setBigUint64(0, bits, this.profile.littleEndian); return this;
   }
   private setPointer(tag: number, pointer: Pointer): this {
@@ -82,13 +85,31 @@ export class Args {
   readonly profile: Profile;
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly length: number;
-  constructor(p: Profile, length: number) {
+  constructor(p: Profile, length: number, buffer?: ArrayBuffer, offset = 0) {
     this.profile = A.checkedProfile(p);
-    if (!Number.isSafeInteger(length) || length < 0 || length > 0x7fffffff || !Number.isSafeInteger(length * p.valueSize)) throw new RangeError("invalid argument count");
+    const size = this.profile.valueSize;
+    if (!Number.isSafeInteger(length) || length < 0 || length > 0x7fffffff || !Number.isSafeInteger(length * size)) throw new RangeError("invalid argument count");
+    const byteLength = length * size;
+    buffer ??= new ArrayBuffer(byteLength);
+    if (!(buffer instanceof ArrayBuffer) || (buffer as ArrayBuffer & {resizable?: boolean}).resizable) throw new TypeError("fixed ArrayBuffer required");
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > buffer.byteLength - byteLength) throw new RangeError("argument vector outside buffer");
     this.length = length;
-    this.bytes = new Uint8Array(length * p.valueSize);
+    this.bytes = new Uint8Array(buffer, offset, byteLength);
+  }
+  static wrap(p: Profile, buffer: ArrayBuffer, length: number, offset = 0): Args {
+    return new Args(p,length,buffer,offset);
   }
   get(index: number): Value | undefined {
-    return Number.isSafeInteger(index) && index >= 0 && index < this.length ? new Value(this.profile, this.bytes.buffer, index * this.profile.valueSize) : undefined;
+    return Number.isSafeInteger(index) && index >= 0 && index < this.length ? new Value(this.profile, this.bytes.buffer, this.bytes.byteOffset + index * this.profile.valueSize) : undefined;
   }
+  getBool(index: number): boolean | undefined { return this.get(index)?.getBool(); }
+  getI32(index: number): number | undefined { return this.get(index)?.getI32(); }
+  getU32(index: number): number | undefined { return this.get(index)?.getU32(); }
+  getDouble(index: number): number | undefined { return this.get(index)?.getDouble(); }
+  getNumber(index: number): number | undefined { return this.get(index)?.getNumber(); }
+  getExactI32(index: number): number | undefined { return this.get(index)?.getExactI32(); }
+  getExactU32(index: number): number | undefined { return this.get(index)?.getExactU32(); }
+  getString(index: number): Pointer | undefined { return this.get(index)?.getString(); }
+  getScript(index: number): Pointer | undefined { return this.get(index)?.getScript(); }
+  getLiveObject(index: number): Pointer | undefined { return this.get(index)?.getLiveObject(); }
 }
